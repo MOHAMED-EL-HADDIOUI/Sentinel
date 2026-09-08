@@ -1,0 +1,15 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: sentinel-high
+value: 1000000
+globalDefault: false
+description: High priority for Sentinel serving path (api-gateway, ingest).
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: sentinel-standard
+value: 1000
+globalDefault: false
+description: Standard priority for Sentinel workers and auxiliaries.

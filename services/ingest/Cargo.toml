@@ -1,0 +1,17 @@
+[package]
+name = "sentinel-ingest"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+axum = "0.7"
+bytes = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+flume = "0.11"
+prometheus = "0.13"
+kafka = { version = "0.10", default-features = false, features = ["gzip"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }

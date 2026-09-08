@@ -1,0 +1,1 @@
+export default function Root({children}:{children:React.ReactNode}){return(<html><body style={{fontFamily:"Inter,system-ui",background:"#0b0f17",color:"#e6edf3",margin:0}}>{children}</body></html>)}

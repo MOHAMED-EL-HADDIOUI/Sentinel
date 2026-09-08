@@ -1,0 +1,1 @@
+def rank_hypotheses(h): return sorted(h, key=lambda x: -x.get("score", 0))

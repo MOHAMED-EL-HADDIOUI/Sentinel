@@ -1,0 +1,9 @@
+Sentinel {{ .Chart.Name }} {{ .Chart.Version }} deployed.
+
+Release: {{ .Release.Name }}  Namespace: {{ .Release.Namespace }}
+Services ({{ len .Values.services }}): {{ range .Values.services }}{{ .name }} {{ end }}
+
+Next steps:
+  kubectl -n {{ .Release.Namespace }} get deploy,svc,hpa,pdb
+  kubectl -n {{ .Release.Namespace }} get scaledobjects.keda.sh
+  helm status {{ .Release.Name }} -n {{ .Release.Namespace }}

@@ -1,0 +1,22 @@
+# Flink HA config.
+# NOTE: production HA needs either a Hadoop-compatible store + ZooKeeper
+# (high-availability: zookeeper, + state.checkpoints.dir on HDFS/S3) or the
+# Kubernetes HA backend (high-availability: kubernetes). Pick one per env;
+# values below use the K8s backend with a checkpoint PVC mounted at /checkpoints.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flink-ha-config
+data:
+  flink-conf.yaml: |
+    high-availability: kubernetes
+    high-availability.storageDir: file:///checkpoints/recovery
+    state.backend: hashmap
+    state.checkpoints.dir: file:///checkpoints
+    state.savepoints.dir: file:///checkpoints/savepoints
+    execution.checkpointing.interval: 60s
+    execution.checkpointing.min-pause: 30s
+    execution.checkpointing.tolerable-failed-checkpoints: 3
+    restart-strategy: exponential-delay
+    restart-strategy.exponential-delay.initial-backoff: 10 s
+    restart-strategy.exponential-delay.max-backoff: 5 min

@@ -1,0 +1,89 @@
+{{- range .Values.services }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- include "sentinel.labels" $ | nindent 4 }}
+    app: {{ .name }}
+spec:
+  replicas: {{ .replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .name }}
+    spec:
+      serviceAccountName: {{ include "sentinel.serviceAccountName" $ }}
+      priorityClassName: {{ $.Values.priorityClassName }}
+      securityContext:
+        runAsNonRoot: {{ $.Values.security.podSecurityContext.runAsNonRoot }}
+        runAsUser: {{ $.Values.security.podSecurityContext.runAsUser }}
+        runAsGroup: {{ $.Values.security.podSecurityContext.runAsGroup }}
+        fsGroup: {{ $.Values.security.podSecurityContext.fsGroup }}
+        seccompProfile:
+          type: {{ $.Values.security.podSecurityContext.seccompProfile.type }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: {{ .name }}
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: {{ .name }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app: {{ .name }}
+                topologyKey: kubernetes.io/hostname
+      containers:
+        - name: {{ .name }}
+          image: "{{ $.Values.global.registry }}/{{ .image.repository }}:{{ .image.tag }}"
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .port }}
+          env:
+            - name: SENTINEL_ENV
+              value: {{ $.Values.global.env | quote }}
+            - name: SENTINEL_TENANT
+              value: {{ $.Values.global.tenant | quote }}
+          livenessProbe:
+            httpGet:
+              path: {{ .probes.livenessPath }}
+              port: {{ .port }}
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: {{ .probes.readinessPath }}
+              port: {{ .port }}
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: {{ .resources.requests.cpu }}
+              memory: {{ .resources.requests.memory }}
+            limits:
+              cpu: {{ .resources.limits.cpu }}
+              memory: {{ .resources.limits.memory }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: {{ $.Values.security.readOnlyRootFilesystem }}
+            runAsNonRoot: true
+            runAsUser: 65532
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+---
+{{- end }}

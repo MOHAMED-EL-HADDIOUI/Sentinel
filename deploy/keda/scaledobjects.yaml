@@ -1,0 +1,56 @@
+# KEDA ScaledObjects: scale on Kafka consumer lag.
+# Anti-oscillation: cooldownPeriod (300s scale-down settle) + stabilization via
+# pollingInterval; keep maxReplicaCount bounded to protect downstream stores.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: ingest
+spec:
+  scaleTargetRef: {name: ingest}
+  pollingInterval: 15
+  cooldownPeriod: 300
+  minReplicaCount: 3
+  maxReplicaCount: 20
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: ingest
+        topic: telemetry.logs.raw
+        lagThreshold: "1000"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: anomaly
+spec:
+  scaleTargetRef: {name: anomaly-engine}
+  pollingInterval: 15
+  cooldownPeriod: 300
+  minReplicaCount: 2
+  maxReplicaCount: 20
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: anomaly-engine
+        topic: telemetry.metrics.normalized
+        lagThreshold: "1000"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: normalizer
+spec:
+  scaleTargetRef: {name: normalizer}
+  pollingInterval: 30
+  cooldownPeriod: 300
+  minReplicaCount: 2
+  maxReplicaCount: 12
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: kafka:9092
+        consumerGroup: normalizer
+        topic: telemetry.logs.raw
+        lagThreshold: "2000"

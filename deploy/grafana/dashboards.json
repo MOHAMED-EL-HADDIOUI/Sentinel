@@ -1,0 +1,1 @@
+{"dashboards": ["sentinel-overview", "kafka", "flink", "clickhouse", "rca-latency", "ai-usage", "llm-costs", "mttr"]}

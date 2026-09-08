@@ -1,0 +1,14 @@
+apiVersion: v2
+name: sentinel
+description: Sentinel production observability and incident-response platform
+type: application
+version: 0.2.0
+appVersion: "0.2.0"
+keywords:
+  - observability
+  - incident-response
+  - telemetry
+home: https://example/sentinel
+maintainers:
+  - name: sentinel-platform
+kubeVersion: ">=1.26.0-0"

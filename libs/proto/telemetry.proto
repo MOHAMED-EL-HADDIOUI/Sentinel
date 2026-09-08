@@ -1,0 +1,15 @@
+syntax = "proto3";
+package sentinel.v1;
+import "google/protobuf/timestamp.proto";
+enum EventType { EVENT_TYPE_UNSPECIFIED=0; LOG=1; METRIC=2; SPAN=3; EVENT=4; FLOW=5; K8S_EVENT=6; DEPLOYMENT=7; CLOUD=8; }
+enum Severity { SEVERITY_UNSPECIFIED=0; DEBUG=1; INFO=2; WARN=3; ERROR=4; CRITICAL=5; }
+message ResourceIdentity { string cluster_id=1; string namespace=2; string service_id=3; string pod=4; string container=5; string node=6; string cloud_resource=7; }
+message TraceContext { string trace_id=1; string span_id=2; string parent_span_id=3; }
+message TelemetryEvent {
+  string event_id=1; string tenant_id=2; string cluster_id=3; string service_id=4;
+  EventType type=5; google.protobuf.Timestamp timestamp=6; ResourceIdentity resource=7;
+  TraceContext trace=8; map<string,string> attributes=9; bytes payload=10;
+  Severity severity=11; string source=12; string schema_version=13;
+  string event_type=14; string correlation_id=15; string causation_id=16; string version=17;
+}
+message MetricPoint { string name=1; double value=2; map<string,string> labels=3; google.protobuf.Timestamp ts=4; string tenant_id=5; string service_id=6; }

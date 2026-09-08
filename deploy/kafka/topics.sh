@@ -1,0 +1,2 @@
+#!/bin/bash
+for t in telemetry.logs.raw telemetry.metrics.raw telemetry.traces.raw telemetry.logs.normalized telemetry.metrics.normalized telemetry.traces.normalized network.flows kubernetes.events deployment.events cloud.events features.realtime anomalies.detected incidents.created incidents.updated ai.investigations ai.evidence ai.actions remediation.proposals remediation.executions deadletter.all; do kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic $t --partitions 12 --replication-factor 1; done

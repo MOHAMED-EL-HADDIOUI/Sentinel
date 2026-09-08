@@ -1,0 +1,1 @@
+"use client";export default function P(){return(<main style={{padding:24}}><h1>traces</h1><p>Live view wired to Sentinel API (SSE refresh).</p></main>)}

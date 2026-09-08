@@ -1,0 +1,4 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: sentinel}
+spec: {source: {repoURL: https://example/sentinel, path: deploy/k8s/overlays/prod}, destination: {server: https://kubernetes.default.svc, namespace: sentinel-prod}, syncPolicy: {automated: {prune: true, selfHeal: true}}}

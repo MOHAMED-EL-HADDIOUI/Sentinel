@@ -1,0 +1,137 @@
+global:
+  env: production
+  tenant: default
+  registry: sentinel
+  imagePullPolicy: IfNotPresent
+
+autoscaling:
+  min: 3
+  max: 20
+  cpu: 70
+  kafkaLag: 1000
+
+security:
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    seccompProfile:
+      type: RuntimeDefault
+  readOnlyRootFilesystem: true
+
+serviceAccount:
+  create: true
+  name: sentinel
+
+priorityClassName: sentinel-high
+
+services:
+  - name: api-gateway
+    replicaCount: 3
+    image:
+      repository: sentinel/api-gateway
+      tag: "0.2.0"
+    port: 8080
+    resources:
+      requests: {cpu: 200m, memory: 256Mi}
+      limits: {cpu: 1000m, memory: 1Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: ingest
+    replicaCount: 3
+    image:
+      repository: sentinel/ingest
+      tag: "0.2.0"
+    port: 8081
+    resources:
+      requests: {cpu: 200m, memory: 256Mi}
+      limits: {cpu: 2000m, memory: 2Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: normalizer
+    replicaCount: 2
+    image:
+      repository: sentinel/normalizer
+      tag: "0.2.0"
+    port: 8082
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: 1000m, memory: 1Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: anomaly-engine
+    replicaCount: 2
+    image:
+      repository: sentinel/anomaly-engine
+      tag: "0.2.0"
+    port: 8083
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+      limits: {cpu: 2000m, memory: 4Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: correlation-engine
+    replicaCount: 2
+    image:
+      repository: sentinel/correlation-engine
+      tag: "0.2.0"
+    port: 8084
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: 1000m, memory: 2Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: remediation-engine
+    replicaCount: 2
+    image:
+      repository: sentinel/remediation-engine
+      tag: "0.2.0"
+    port: 8085
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: 1000m, memory: 1Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: notification-service
+    replicaCount: 2
+    image:
+      repository: sentinel/notification-service
+      tag: "0.2.0"
+    port: 8086
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 512Mi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: model-gateway
+    replicaCount: 2
+    image:
+      repository: sentinel/model-gateway
+      tag: "0.2.0"
+    port: 8087
+    resources:
+      requests: {cpu: 200m, memory: 512Mi}
+      limits: {cpu: 2000m, memory: 4Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz
+  - name: topology
+    replicaCount: 2
+    image:
+      repository: sentinel/topology
+      tag: "0.2.0"
+    port: 8088
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 1Gi}
+    probes:
+      livenessPath: /healthz
+      readinessPath: /readyz

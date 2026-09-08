@@ -1,0 +1,88 @@
+# Demo checkout environment (Phase 41).
+#
+# Standalone 3-tier chain frontend -> api -> checkout plus postgres.
+# Host ports 9101-9103; postgres on 5433 (host) to avoid clashing with
+# the main stack's 5432 when both run side by side.
+#
+# Fault knobs are env-driven so the inject scripts can recreate a single
+# service with new values:
+#   CHECKOUT_LATENCY_MS / CHECKOUT_ERROR_RATE
+#   API_LATENCY_MS      / API_ERROR_RATE
+#   FRONTEND_LATENCY_MS / FRONTEND_ERROR_RATE
+# Global fallbacks LATENCY_MS / ERROR_RATE apply when unset.
+
+services:
+  checkout:
+    image: python:3.12-slim
+    command: ["python", "/srv/checkout.py"]
+    volumes:
+      - ./services/checkout.py:/srv/checkout.py:ro
+    ports: ["9103:9103"]
+    environment:
+      SERVICE_NAME: checkout
+      PORT: 9103
+      LATENCY_MS: ${CHECKOUT_LATENCY_MS:-${LATENCY_MS:-50}}
+      ERROR_RATE: ${CHECKOUT_ERROR_RATE:-${ERROR_RATE:-0.0}}
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request,json; json.load(urllib.request.urlopen(\"http://127.0.0.1:9103/healthz\", timeout=3))'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    image: python:3.12-slim
+    command: ["python", "/srv/api.py"]
+    volumes:
+      - ./services/api.py:/srv/api.py:ro
+    ports: ["9102:9102"]
+    environment:
+      SERVICE_NAME: api
+      PORT: 9102
+      DOWNSTREAM_URL: http://checkout:9103
+      LATENCY_MS: ${API_LATENCY_MS:-${LATENCY_MS:-50}}
+      ERROR_RATE: ${API_ERROR_RATE:-${ERROR_RATE:-0.0}}
+    depends_on:
+      checkout:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request,json; json.load(urllib.request.urlopen(\"http://127.0.0.1:9102/healthz\", timeout=3))'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  frontend:
+    image: python:3.12-slim
+    command: ["python", "/srv/frontend.py"]
+    volumes:
+      - ./services/frontend.py:/srv/frontend.py:ro
+    ports: ["9101:9101"]
+    environment:
+      SERVICE_NAME: frontend
+      PORT: 9101
+      DOWNSTREAM_URL: http://api:9102
+      LATENCY_MS: ${FRONTEND_LATENCY_MS:-${LATENCY_MS:-50}}
+      ERROR_RATE: ${FRONTEND_ERROR_RATE:-${ERROR_RATE:-0.0}}
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import urllib.request,json; json.load(urllib.request.urlopen(\"http://127.0.0.1:9101/healthz\", timeout=3))'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  postgres:
+    image: postgres:16
+    ports: ["5433:5432"]
+    environment:
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: sentinel
+      POSTGRES_DB: sentinel_demo
+    restart: "no"
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U sentinel]
+      interval: 15s
+      retries: 3

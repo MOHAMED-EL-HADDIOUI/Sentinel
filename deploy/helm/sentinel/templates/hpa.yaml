@@ -1,0 +1,33 @@
+{{- range .Values.services }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- include "sentinel.labels" $ | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ .name }}
+  minReplicas: {{ $.Values.autoscaling.min }}
+  maxReplicas: {{ $.Values.autoscaling.max }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $.Values.autoscaling.cpu }}
+    # Kafka-lag (KEDA ScaledObject drives scaling on lag; HPA external metric
+    # placeholder below requires prometheus-adapter or KEDA; keep commented
+    # until the metrics pipeline is wired):
+    # - type: External
+    #   external:
+    #     metric:
+    #       name: kafka_consumer_lag
+    #     target:
+    #       type: AverageValue
+    #       averageValue: {{ $.Values.autoscaling.kafkaLag }}
+---
+{{- end }}

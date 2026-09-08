@@ -1,0 +1,3 @@
+global: {scrape_interval: 15s}
+scrape_configs:
+- {job_name: sentinel, static_configs: [{targets: ['api-gateway:8080','anomaly-engine:8081','correlation-engine:8082','topology:8083','rca-engine:8084','investigation-agent:8085','remediation-engine:8086']}]}

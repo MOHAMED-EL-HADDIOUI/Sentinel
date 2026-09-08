@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flink-jobmanager
+  labels: {app: flink-jobmanager}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: flink-jobmanager}
+  template:
+    metadata:
+      labels: {app: flink-jobmanager}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 9999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: jobmanager
+          image: sentinel/flink-job:0.2.0
+          imagePullPolicy: IfNotPresent
+          args: [jobmanager]
+          ports:
+            - containerPort: 6123
+            - containerPort: 8081
+          env:
+            - {name: JOB_MANAGER_RPC_ADDRESS, value: flink-jobmanager}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi}
+            limits: {cpu: 2000m, memory: 4Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities: {drop: [ALL]}
+            seccompProfile: {type: RuntimeDefault}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flink-jobmanager
+spec:
+  selector: {app: flink-jobmanager}
+  ports:
+    - {name: rpc, port: 6123, targetPort: 6123}
+    - {name: ui, port: 8081, targetPort: 8081}
